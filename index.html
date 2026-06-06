@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#0f1923">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Unity Capital">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Unity Capital v2</title>
+<link href="https://fonts.googleapis.com/css2?family=Tiro+Bangla:ital@0;1&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --navy: #0f1923;
+  --navy2: #162030;
+  --navy3: #1e2d3d;
+  --gold: #c9a84c;
+  --gold2: #e8c46a;
+  --gold-dim: rgba(201,168,76,0.15);
+  --green: #2ecc71;
+  --green-dim: rgba(46,204,113,0.12);
+  --red: #e74c3c;
+  --red-dim: rgba(231,76,60,0.12);
+  --blue: #3498db;
+  --blue-dim: rgba(52,152,219,0.12);
+  --text: #e8e8e8;
+  --text2: #9ab;
+  --border: rgba(255,255,255,0.07);
+  --radius: 16px;
+  --radius-sm: 10px;
+}
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body { height:100%; background:var(--navy); color:var(--text); font-family:'Tiro Bangla', serif; overflow:hidden; }
+
+/* ── LAYOUT ── */
+#app { display:flex; flex-direction:column; height:100vh; max-width:480px; margin:0 auto; position:relative; }
+#header { background:var(--navy2); padding:16px 20px 12px; border-bottom:1px solid var(--border); flex-shrink:0; }
+#header h1 { font-family:'IBM Plex Mono', monospace; font-size:15px; font-weight:600; color:var(--gold); letter-spacing:2px; text-transform:uppercase; }
+#header p { font-size:11px; color:var(--text2); margin-top:2px; }
+#content { flex:1; overflow-y:auto; padding:16px; padding-bottom:80px; }
+#content::-webkit-scrollbar { display:none; }
+
+/* ── BOTTOM NAV ── */
+#nav { position:fixed; bottom:0; left:50%; transform:translateX(-50%); width:100%; max-width:480px; background:var(--navy2); border-top:1px solid var(--border); display:flex; z-index:100; }
+.nav-btn { flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; padding:10px 0; border:none; background:transparent; color:var(--text2); font-family:'Tiro Bangla', serif; font-size:10px; cursor:pointer; transition:color .2s; }
+.nav-btn .icon { font-size:20px; }
+.nav-btn.active { color:var(--gold); }
+.nav-btn.active .icon { filter: drop-shadow(0 0 6px var(--gold)); }
+
+/* ── PAGE ── */
+.page { display:none; animation: fadeIn .25s ease; }
+.page.active { display:block; }
+@keyframes fadeIn { from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:translateY(0)} }
+
+/* ── CARDS ── */
+.card { background:var(--navy2); border:1px solid var(--border); border-radius:var(--radius); padding:16px; margin-bottom:12px; }
+.card-title { font-size:11px; color:var(--text2); letter-spacing:1px; text-transform:uppercase; margin-bottom:12px; display:flex; align-items:center; gap:6px; }
+
+/* ── DASHBOARD ── */
+.asset-banner { background:linear-gradient(135deg, #1a2f1a 0%, #0f1923 60%); border:1px solid rgba(46,204,113,0.3); border-radius:var(--radius); padding:20px; margin-bottom:12px; position:relative; overflow:hidden; }
+.asset-banner::before { content:''; position:absolute; top:-30px; right:-30px; width:120px; height:120px; background:radial-gradient(circle, rgba(46,204,113,0.15) 0%, transparent 70%); }
+.asset-label { font-size:11px; color:var(--text2); letter-spacing:1px; }
+.asset-value { font-family:'IBM Plex Mono', monospace; font-size:28px; font-weight:600; color:var(--green); margin:4px 0; }
+.asset-sub { display:flex; gap:16px; margin-top:10px; }
+.asset-sub-item { }
+.asset-sub-item .lbl { font-size:10px; color:var(--text2); }
+.asset-sub-item .val { font-family:'IBM Plex Mono', monospace; font-size:14px; font-weight:600; color:var(--blue); }
+
+.metrics-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px; }
+.metric { background:var(--navy2); border:1px solid var(--border); border-radius:var(--radius-sm); padding:14px 12px; }
+.metric .m-label { font-size:10px; color:var(--text2); margin-bottom:4px; }
+.metric .m-value { font-family:'IBM Plex Mono', monospace; font-size:16px; font-weight:600; }
+.metric.green .m-value { color:var(--green); }
+.metric.red .m-value { color:var(--red); }
+.metric.gold .m-value { color:var(--gold); }
+.metric.blue .m-value { color:var(--blue); }
+
+/* member ownership bars */
+.ownership-list { display:flex; flex-direction:column; gap:8px; }
+.own-item { display:flex; align-items:center; gap:10px; }
+.own-name { width:80px; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.own-bar-wrap { flex:1; height:6px; background:var(--navy3); border-radius:3px; overflow:hidden; }
+.own-bar { height:100%; background:linear-gradient(90deg, var(--gold), var(--gold2)); border-radius:3px; transition:width .6s cubic-bezier(.4,0,.2,1); }
+.own-pct { font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--gold); width:42px; text-align:right; }
+
+/* ── FORMS ── */
+.form-group { margin-bottom:14px; }
+.form-group label { display:block; font-size:11px; color:var(--text2); margin-bottom:6px; letter-spacing:.5px; }
+.form-group input, .form-group select, .form-group textarea {
+  width:100%; background:var(--navy3); border:1px solid var(--border);
+  border-radius:var(--radius-sm); padding:12px 14px; color:var(--text);
+  font-family:'Tiro Bangla', serif; font-size:14px; outline:none;
+  transition:border-color .2s;
+}
+.form-group input:focus, .form-group select:focus { border-color:var(--gold); }
+.form-group select option { background:var(--navy2); }
+.form-group textarea { min-height:70px; resize:none; }
+
+.form-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+
+.btn { width:100%; padding:14px; border:none; border-radius:var(--radius-sm); font-family:'Tiro Bangla', serif; font-size:15px; font-weight:700; cursor:pointer; transition:all .2s; }
+.btn-gold { background:linear-gradient(135deg, var(--gold), var(--gold2)); color:var(--navy); }
+.btn-gold:active { transform:scale(0.97); }
+.btn-outline { background:transparent; border:1px solid var(--gold); color:var(--gold); }
+
+/* penalty badge */
+.penalty-badge { display:inline-block; padding:4px 10px; border-radius:20px; font-size:12px; font-family:'IBM Plex Mono', monospace; margin-top:6px; }
+.penalty-0 { background:var(--green-dim); color:var(--green); }
+.penalty-100 { background:rgba(230,126,34,0.15); color:#e67e22; }
+.penalty-200 { background:var(--red-dim); color:var(--red); }
+
+/* ── TABS ── */
+.tabs { display:flex; background:var(--navy3); border-radius:var(--radius-sm); padding:3px; margin-bottom:16px; }
+.tab { flex:1; text-align:center; padding:8px 4px; border-radius:8px; font-size:12px; cursor:pointer; color:var(--text2); transition:all .2s; }
+.tab.active { background:var(--navy2); color:var(--gold); font-weight:700; box-shadow:0 2px 8px rgba(0,0,0,.3); }
+
+/* ── INVESTMENT LIST ── */
+.inv-item { background:var(--navy2); border:1px solid var(--border); border-radius:var(--radius-sm); padding:14px; margin-bottom:10px; }
+.inv-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px; }
+.inv-name { font-size:14px; font-weight:700; }
+.inv-badge { font-size:10px; padding:3px 8px; border-radius:20px; font-family:'IBM Plex Mono', monospace; }
+.badge-running { background:var(--blue-dim); color:var(--blue); }
+.badge-completed { background:var(--green-dim); color:var(--green); }
+.inv-row { display:flex; justify-content:space-between; font-size:12px; color:var(--text2); margin-top:4px; }
+.inv-row span:last-child { font-family:'IBM Plex Mono', monospace; color:var(--text); }
+
+/* ── MEMBER PROFILE ── */
+.member-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px; }
+.member-stat { background:var(--navy3); border-radius:var(--radius-sm); padding:12px; text-align:center; }
+.member-stat .ms-val { font-family:'IBM Plex Mono', monospace; font-size:18px; font-weight:600; color:var(--gold); }
+.member-stat .ms-lbl { font-size:10px; color:var(--text2); margin-top:3px; }
+.member-selector { display:flex; gap:8px; overflow-x:auto; padding-bottom:8px; margin-bottom:16px; }
+.member-selector::-webkit-scrollbar { display:none; }
+.mem-chip { flex-shrink:0; padding:7px 14px; background:var(--navy3); border:1px solid var(--border); border-radius:20px; font-size:12px; cursor:pointer; transition:all .2s; white-space:nowrap; }
+.mem-chip.active { background:var(--gold-dim); border-color:var(--gold); color:var(--gold); }
+
+/* deposit history */
+.hist-item { display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--border); }
+.hist-item:last-child { border-bottom:none; }
+.hist-month { font-size:12px; color:var(--text2); }
+.hist-amount { font-family:'IBM Plex Mono', monospace; font-size:13px; color:var(--green); }
+.hist-pen { font-size:11px; color:var(--red); }
+
+/* toast */
+#toast { position:fixed; bottom:90px; left:50%; transform:translateX(-50%) translateY(20px); background:var(--navy3); border:1px solid var(--gold); color:var(--gold); padding:10px 20px; border-radius:20px; font-size:13px; opacity:0; transition:all .3s; pointer-events:none; z-index:999; white-space:nowrap; }
+#toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+/* empty state */
+.empty { text-align:center; padding:40px 20px; color:var(--text2); font-size:13px; }
+.empty .e-icon { font-size:36px; margin-bottom:10px; }
+
+/* section heading */
+.sec-head { font-size:12px; color:var(--text2); letter-spacing:1px; text-transform:uppercase; margin-bottom:10px; padding-bottom:6px; border-bottom:1px solid var(--border); }
+
+/* profit indicator */
+.profit-row { display:flex; justify-content:space-between; align-items:center; padding:8px 12px; background:var(--green-dim); border-radius:8px; margin-top:8px; }
+.profit-row span { font-size:12px; color:var(--green); }
+.profit-row .pv { font-family:'IBM Plex Mono', monospace; font-weight:600; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="header">
+    <h1>🏦 Unity Capital</h1>
+    <p id="header-sub">লোড হচ্ছে...</p>
+  </div>
+
+  <div id="content">
+
+    <!-- DASHBOARD -->
+    <div id="page-dashboard" class="page active">
+      <div class="asset-banner">
+        <div class="asset-label">মোট সম্পদ</div>
+        <div class="asset-value" id="d-total-assets">৳০</div>
+        <div class="asset-sub">
+          <div class="asset-sub-item">
+            <div class="lbl">হাতে নগদ</div>
+            <div class="val" id="d-cash">৳০</div>
+          </div>
+          <div class="asset-sub-item">
+            <div class="lbl">বিনিয়োগে</div>
+            <div class="val" id="d-invested">৳০</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric green">
+          <div class="m-label">মোট মূল জমা</div>
+          <div class="m-value" id="d-principal">৳০</div>
+        </div>
+        <div class="metric gold">
+          <div class="m-label">মোট জরিমানা</div>
+          <div class="m-value" id="d-penalty">৳০</div>
+        </div>
+        <div class="metric green">
+          <div class="m-label">মোট লাভ</div>
+          <div class="m-value" id="d-profit">৳০</div>
+        </div>
+        <div class="metric red">
+          <div class="m-label">মোট লোকসান + খরচ</div>
+          <div class="m-value" id="d-loss">৳০</div>
+        </div>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric blue">
+          <div class="m-label">সক্রিয় সদস্য</div>
+          <div class="m-value" id="d-members">০</div>
+        </div>
+        <div class="metric gold">
+          <div class="m-label">চলমান বিনিয়োগ</div>
+          <div class="m-value" id="d-running-inv">০</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">⚙️ মালিকানা বিভাজন</div>
+        <div class="ownership-list" id="ownership-list"></div>
+      </div>
+    </div>
+
+    <!-- DEPOSIT ENTRY -->
+    <div id="page-deposit" class="page">
+      <div class="sec-head">মাসিক চাঁদা এন্ট্রি</div>
+
+      <div class="card">
+        <div class="form-group">
+          <label>সদস্য বেছে নিন</label>
+          <select id="dep-member"></select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>মাস</label>
+            <input type="month" id="dep-month">
+          </div>
+          <div class="form-group">
+            <label>জমার তারিখ</label>
+            <input type="date" id="dep-date" oninput="calcPenalty()">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>বকেয়া জরিমানা (৳) — ঐচ্ছিক</label>
+          <input type="number" id="dep-due" placeholder="0" value="0">
+        </div>
+
+        <div id="penalty-preview" style="margin-bottom:14px; display:none;">
+          <div style="font-size:12px; color:var(--text2);">মূল জমা: <span style="color:var(--text); font-family:'IBM Plex Mono',monospace;">৳২,০০০</span></div>
+          <span class="penalty-badge penalty-0" id="penalty-info">দেরি জরিমানা: ৳০</span>
+          <div style="margin-top:8px; font-size:13px; font-family:'IBM Plex Mono',monospace; color:var(--gold);">মোট: <span id="dep-total-preview">৳২,০০০</span></div>
+        </div>
+
+        <button class="btn btn-gold" onclick="saveDeposit()">✅ জমা সেভ করুন</button>
+      </div>
+
+      <div class="sec-head" style="margin-top:8px;">সাম্প্রতিক জমা</div>
+      <div id="recent-deposits"></div>
+    </div>
+
+    <!-- INVESTMENTS -->
+    <div id="page-investment" class="page">
+      <div class="tabs">
+        <div class="tab active" onclick="invTab('list',this)">📋 তালিকা</div>
+        <div class="tab" onclick="invTab('add',this)">➕ নতুন</div>
+        <div class="tab" onclick="invTab('recovery',this)">🔄 রিকভারি</div>
+      </div>
+
+      <div id="inv-list-panel">
+        <div id="inv-list-content"></div>
+      </div>
+
+      <div id="inv-add-panel" style="display:none;">
+        <div class="card">
+          <div class="form-group">
+            <label>প্রকল্পের নাম</label>
+            <input type="text" id="inv-name" placeholder="যেমন: জমি ক্রয়, ব্যবসা বিনিয়োগ">
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>বিনিয়োগের তারিখ</label>
+              <input type="date" id="inv-date">
+            </div>
+            <div class="form-group">
+              <label>পরিমাণ (৳)</label>
+              <input type="number" id="inv-amount" placeholder="০">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>নোট (ঐচ্ছিক)</label>
+            <textarea id="inv-note" placeholder="বিবরণ..."></textarea>
+          </div>
+          <button class="btn btn-gold" onclick="saveInvestment()">✅ বিনিয়োগ যোগ করুন</button>
+        </div>
+      </div>
+
+      <div id="inv-recovery-panel" style="display:none;">
+        <div class="card">
+          <div class="form-group">
+            <label>বিনিয়োগ বেছে নিন</label>
+            <select id="rec-inv"></select>
+          </div>
+          <div class="form-group">
+            <label>আদায়ের তারিখ</label>
+            <input type="date" id="rec-date">
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>মূল অংশ (৳)</label>
+              <input type="number" id="rec-principal" placeholder="০" oninput="checkRecovery()">
+            </div>
+            <div class="form-group">
+              <label>লাভের অংশ (৳)</label>
+              <input type="number" id="rec-profit" placeholder="০" oninput="checkRecovery()">
+            </div>
+          </div>
+          <div id="rec-check" style="margin-bottom:12px;"></div>
+          <button class="btn btn-gold" onclick="saveRecovery()">✅ রিকভারি সেভ করুন</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MEMBERS -->
+    <div id="page-members" class="page">
+      <div class="tabs">
+        <div class="tab active" onclick="memTab('profile',this)">👤 প্রোফাইল</div>
+        <div class="tab" onclick="memTab('add',this)">➕ নতুন সদস্য</div>
+        <div class="tab" onclick="memTab('exit',this)">🚪 Exit</div>
+      </div>
+
+      <div id="mem-profile-panel">
+        <div class="member-selector" id="member-chips"></div>
+        <div id="member-profile-content"></div>
+      </div>
+
+      <div id="mem-add-panel" style="display:none;">
+        <div class="card">
+          <div class="form-group">
+            <label>সদস্যের নাম</label>
+            <input type="text" id="new-mem-name" placeholder="পূর্ণ নাম">
+          </div>
+          <div class="form-group">
+            <label>যোগদানের তারিখ</label>
+            <input type="date" id="new-mem-date">
+          </div>
+          <button class="btn btn-gold" onclick="addMember()">✅ সদস্য যোগ করুন</button>
+          <p style="font-size:11px; color:var(--text2); margin-top:10px; text-align:center;">সর্বসম্মত অনুমোদন আবশ্যক</p>
+        </div>
+      </div>
+
+      <div id="mem-exit-panel" style="display:none;">
+        <div class="card">
+          <div class="form-group">
+            <label>সদস্য বেছে নিন</label>
+            <select id="exit-member"></select>
+          </div>
+          <div id="exit-preview" style="margin-bottom:14px;"></div>
+          <button class="btn btn-gold" onclick="processMemberExit()" style="background:linear-gradient(135deg,#c0392b,#e74c3c); color:white;">🚪 Exit প্রক্রিয়া করুন</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+
+  <nav id="nav">
+    <button class="nav-btn active" onclick="showPage('dashboard',this)">
+      <span class="icon">📊</span>ড্যাশবোর্ড
+    </button>
+    <button class="nav-btn" onclick="showPage('deposit',this)">
+      <span class="icon">💳</span>চাঁদা
+    </button>
+    <button class="nav-btn" onclick="showPage('investment',this)">
+      <span class="icon">📈</span>বিনিয়োগ
+    </button>
+    <button class="nav-btn" onclick="showPage('members',this)">
+      <span class="icon">👥</span>সদস্য
+    </button>
+  </nav>
+</div>
+
+<div id="toast"></div>
+
+<!-- Install Banner -->
+<div id="install-banner" style="display:none; position:fixed; top:0; left:50%; transform:translateX(-50%); width:100%; max-width:480px; background:linear-gradient(135deg,#1a2f1a,#162030); border-bottom:1px solid var(--gold); padding:12px 16px; z-index:200; align-items:center; justify-content:space-between; gap:10px;">
+  <div>
+    <div style="font-size:13px; font-weight:700; color:var(--gold);">📲 অ্যাপ ইনস্টল করুন</div>
+    <div style="font-size:11px; color:var(--text2);">হোম স্ক্রিনে যোগ করুন</div>
+  </div>
+  <div style="display:flex; gap:8px;">
+    <button onclick="document.getElementById('install-banner').style.display='none'" style="padding:7px 12px; background:transparent; border:1px solid var(--text2); color:var(--text2); border-radius:8px; font-size:12px; cursor:pointer;">পরে</button>
+    <button onclick="installApp()" style="padding:7px 14px; background:var(--gold); color:var(--navy); border:none; border-radius:8px; font-size:12px; font-weight:700; cursor:pointer;">ইনস্টল</button>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+// DATA LAYER — localStorage
+// ══════════════════════════════════════════════
+const DB = {
+  get: k => JSON.parse(localStorage.getItem('uc_'+k) || 'null'),
+  set: (k,v) => localStorage.setItem('uc_'+k, JSON.stringify(v)),
+};
+
+function loadData() {
+  return {
+    members: DB.get('members') || [],
+    deposits: DB.get('deposits') || [],
+    investments: DB.get('investments') || [],
+    recoveries: DB.get('recoveries') || [],
+    expenses: DB.get('expenses') || [],
+  };
+}
+function saveAll(d) {
+  DB.set('members', d.members);
+  DB.set('deposits', d.deposits);
+  DB.set('investments', d.investments);
+  DB.set('recoveries', d.recoveries);
+  DB.set('expenses', d.expenses);
+}
+
+// ── SEED: প্রথমবার ডেমো ডেটা ──
+function seedIfEmpty() {
+  const d = loadData();
+  if (d.members.length === 0) {
+    d.members = [
+      {id:'M001', name:'সদস্য ১', joinDate:'2026-06-01', status:'Active'},
+      {id:'M002', name:'সদস্য ২', joinDate:'2026-06-01', status:'Active'},
+      {id:'M003', name:'সদস্য ৩', joinDate:'2026-06-01', status:'Active'},
+      {id:'M004', name:'সদস্য ৪', joinDate:'2026-06-01', status:'Active'},
+      {id:'M005', name:'সদস্য ৫', joinDate:'2026-06-01', status:'Active'},
+      {id:'M006', name:'সদস্য ৬', joinDate:'2026-06-01', status:'Active'},
+      {id:'M007', name:'সদস্য ৭', joinDate:'2026-06-01', status:'Active'},
+      {id:'M008', name:'সদস্য ৮', joinDate:'2026-06-01', status:'Active'},
+    ];
+    saveAll(d);
+  }
+}
+
+// ══════════════════════════════════════════════
+// CALCULATIONS
+// ══════════════════════════════════════════════
+function calcStats() {
+  const d = loadData();
+  const activeMem = d.members.filter(m=>m.status==='Active');
+
+  // Principal per member
+  const principalMap = {};
+  d.members.forEach(m => principalMap[m.id] = 0);
+  d.deposits.forEach(dep => {
+    if(principalMap[dep.memberId] !== undefined)
+      principalMap[dep.memberId] += (dep.principal || 2000);
+  });
+
+  // Totals
+  const totalPrincipal = d.deposits.reduce((s,x)=>s+(x.principal||2000),0);
+  const totalPenalty   = d.deposits.reduce((s,x)=>s+(x.latePenalty||0)+(x.duePenalty||0),0);
+
+  // Investment
+  const totalInvested  = d.investments.filter(i=>i.status==='Running').reduce((s,i)=>s+i.amount,0);
+
+  // Recovery
+  const totalProfit    = d.recoveries.reduce((s,r)=>s+(r.profit||0),0);
+  const totalLoss      = d.investments.reduce((s,i)=>s+(i.loss||0),0);
+  const totalExpenses  = d.expenses.reduce((s,e)=>s+(e.amount||0),0);
+
+  const totalAssets    = totalPrincipal + totalPenalty + totalProfit - totalLoss - totalExpenses;
+  const cashBalance    = totalAssets - totalInvested;
+
+  // Ownership
+  const totalActivePrincipal = activeMem.reduce((s,m)=>s+(principalMap[m.id]||0),0);
+  const ownership = {};
+  activeMem.forEach(m => {
+    ownership[m.id] = totalActivePrincipal > 0 ? (principalMap[m.id]||0)/totalActivePrincipal : 1/activeMem.length;
+  });
+
+  return {
+    totalPrincipal, totalPenalty, totalInvested, totalProfit,
+    totalLoss: totalLoss+totalExpenses, totalAssets, cashBalance,
+    ownership, principalMap, activeMem,
+    runningInv: d.investments.filter(i=>i.status==='Running').length,
+  };
+}
+
+// ══════════════════════════════════════════════
+// FORMAT HELPERS
+// ══════════════════════════════════════════════
+function fmt(n) {
+  return '৳' + Math.abs(Math.round(n)).toLocaleString('en-IN');
+}
+function fmtPct(n) {
+  return (n*100).toFixed(2)+'%';
+}
+
+// ══════════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════════
+function showPage(name, btn) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  btn.classList.add('active');
+  if(name==='dashboard') renderDashboard();
+  if(name==='deposit') renderDepositPage();
+  if(name==='investment') renderInvestmentList();
+  if(name==='members') renderMembersPage();
+}
+
+// ══════════════════════════════════════════════
+// DASHBOARD
+// ══════════════════════════════════════════════
+function renderDashboard() {
+  const s = calcStats();
+  document.getElementById('d-total-assets').textContent = fmt(s.totalAssets);
+  document.getElementById('d-cash').textContent = fmt(s.cashBalance);
+  document.getElementById('d-invested').textContent = fmt(s.totalInvested);
+  document.getElementById('d-principal').textContent = fmt(s.totalPrincipal);
+  document.getElementById('d-penalty').textContent = fmt(s.totalPenalty);
+  document.getElementById('d-profit').textContent = fmt(s.totalProfit);
+  document.getElementById('d-loss').textContent = fmt(s.totalLoss);
+  document.getElementById('d-members').textContent = s.activeMem.length;
+  document.getElementById('d-running-inv').textContent = s.runningInv;
+
+  const d = loadData();
+  const ol = document.getElementById('ownership-list');
+  ol.innerHTML = '';
+  s.activeMem.forEach(m => {
+    const pct = s.ownership[m.id] || 0;
+    ol.innerHTML += `
+      <div class="own-item">
+        <div class="own-name">${m.name}</div>
+        <div class="own-bar-wrap"><div class="own-bar" style="width:${pct*100}%"></div></div>
+        <div class="own-pct">${fmtPct(pct)}</div>
+      </div>`;
+  });
+  if(!s.activeMem.length) ol.innerHTML = '<div style="color:var(--text2);font-size:12px;">কোনো সক্রিয় সদস্য নেই</div>';
+
+  const now = new Date();
+  document.getElementById('header-sub').textContent = 
+    'আপডেট: '+now.toLocaleDateString('bn-BD')+' '+now.toLocaleTimeString('bn-BD',{hour:'2-digit',minute:'2-digit'});
+}
+
+// ══════════════════════════════════════════════
+// DEPOSIT PAGE
+// ══════════════════════════════════════════════
+function renderDepositPage() {
+  const d = loadData();
+  const sel = document.getElementById('dep-member');
+  sel.innerHTML = d.members.filter(m=>m.status==='Active').map(m=>`<option value="${m.id}">${m.name}</option>`).join('');
+
+  // Default month = current
+  const now = new Date();
+  document.getElementById('dep-month').value = now.toISOString().slice(0,7);
+  document.getElementById('dep-date').value = now.toISOString().slice(0,10);
+  calcPenalty();
+  renderRecentDeposits();
+}
+
+function calcPenalty() {
+  const dateVal = document.getElementById('dep-date').value;
+  if(!dateVal) return;
+  const day = parseInt(dateVal.split('-')[2]);
+  let penalty = 0, cls = 'penalty-0', txt = 'দেরি জরিমানা: ৳০ ✅';
+  if(day >= 11 && day <= 20) { penalty = 100; cls='penalty-100'; txt='দেরি জরিমানা: ৳১০০ ⚠️'; }
+  else if(day >= 21) { penalty = 200; cls='penalty-200'; txt='দেরি জরিমানা: ৳২০০ ❌'; }
+
+  const due = parseInt(document.getElementById('dep-due').value)||0;
+  const total = 2000 + penalty + due;
+
+  const pi = document.getElementById('penalty-info');
+  pi.className = 'penalty-badge '+cls;
+  pi.textContent = txt;
+  document.getElementById('dep-total-preview').textContent = '৳'+total.toLocaleString('en-IN');
+  document.getElementById('penalty-preview').style.display = 'block';
+}
+
+function saveDeposit() {
+  const d = loadData();
+  const memberId = document.getElementById('dep-member').value;
+  const month = document.getElementById('dep-month').value;
+  const depDate = document.getElementById('dep-date').value;
+  const due = parseInt(document.getElementById('dep-due').value)||0;
+
+  if(!memberId || !month || !depDate) { showToast('❌ সব তথ্য পূরণ করুন'); return; }
+
+  const day = parseInt(depDate.split('-')[2]);
+  const latePenalty = day<=10 ? 0 : day<=20 ? 100 : 200;
+
+  d.deposits.push({
+    id: Date.now(),
+    memberId, month, depDate,
+    principal: 2000,
+    latePenalty,
+    duePenalty: due,
+    total: 2000 + latePenalty + due,
+    createdAt: new Date().toISOString()
+  });
+  saveAll(d);
+  showToast('✅ জমা সেভ হয়েছে!');
+  renderRecentDeposits();
+  document.getElementById('dep-due').value = 0;
+  calcPenalty();
+}
+
+function renderRecentDeposits() {
+  const d = loadData();
+  const container = document.getElementById('recent-deposits');
+  const recent = [...d.deposits].reverse().slice(0,10);
+  if(!recent.length) { container.innerHTML='<div class="empty"><div class="e-icon">💳</div>এখনো কোনো জমা নেই</div>'; return; }
+
+  const memberMap = {};
+  d.members.forEach(m => memberMap[m.id] = m.name);
+
+  container.innerHTML = recent.map(dep => `
+    <div class="hist-item">
+      <div>
+        <div style="font-size:13px; font-weight:700;">${memberMap[dep.memberId]||'?'}</div>
+        <div class="hist-month">${dep.month} · ${dep.depDate}</div>
+        ${dep.latePenalty||dep.duePenalty ? `<span class="hist-pen">জরিমানা: ৳${dep.latePenalty+dep.duePenalty}</span>` : ''}
+      </div>
+      <div class="hist-amount">${fmt(dep.total)}</div>
+    </div>`).join('');
+}
+
+// ══════════════════════════════════════════════
+// INVESTMENTS
+// ══════════════════════════════════════════════
+let currentInvTab = 'list';
+function invTab(name, el) {
+  currentInvTab = name;
+  document.querySelectorAll('#page-investment .tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('inv-list-panel').style.display = name==='list'?'block':'none';
+  document.getElementById('inv-add-panel').style.display = name==='add'?'block':'none';
+  document.getElementById('inv-recovery-panel').style.display = name==='recovery'?'block':'none';
+  if(name==='list') renderInvestmentList();
+  if(name==='recovery') populateRecoveryDropdown();
+}
+
+function renderInvestmentList() {
+  const d = loadData();
+  const container = document.getElementById('inv-list-content');
+  if(!d.investments.length) {
+    container.innerHTML = '<div class="empty"><div class="e-icon">📈</div>কোনো বিনিয়োগ নেই</div>';
+    return;
+  }
+
+  const recMap = {};
+  d.recoveries.forEach(r => {
+    if(!recMap[r.invId]) recMap[r.invId] = {principal:0, profit:0};
+    recMap[r.invId].principal += r.principal||0;
+    recMap[r.invId].profit += r.profit||0;
+  });
+
+  container.innerHTML = d.investments.map(inv => {
+    const rec = recMap[inv.id]||{principal:0, profit:0};
+    const badge = inv.status==='Running' ? 'badge-running' : 'badge-completed';
+    const statusTxt = inv.status==='Running' ? 'চলমান' : 'সমাপ্ত';
+    return `
+      <div class="inv-item">
+        <div class="inv-header">
+          <div class="inv-name">${inv.name}</div>
+          <div class="inv-badge ${badge}">${statusTxt}</div>
+        </div>
+        <div class="inv-row"><span>বিনিয়োগ</span><span>${fmt(inv.amount)}</span></div>
+        <div class="inv-row"><span>ফেরত আসা মূল</span><span>${fmt(rec.principal)}</span></div>
+        ${rec.profit > 0 ? `<div class="profit-row"><span>মোট লাভ</span><span class="pv">${fmt(rec.profit)}</span></div>` : ''}
+        <div class="inv-row" style="margin-top:6px;font-size:11px;color:var(--text2)"><span>তারিখ</span><span>${inv.date}</span></div>
+        ${inv.status==='Running' ? `<button onclick="markCompleted('${inv.id}')" style="margin-top:10px;width:100%;padding:8px;background:var(--green-dim);color:var(--green);border:1px solid var(--green);border-radius:8px;font-family:'Tiro Bangla',serif;font-size:12px;cursor:pointer;">✅ সমাপ্ত চিহ্নিত করুন</button>` : ''}
+      </div>`;
+  }).join('');
+}
+
+function saveInvestment() {
+  const d = loadData();
+  const name = document.getElementById('inv-name').value.trim();
+  const date = document.getElementById('inv-date').value;
+  const amount = parseFloat(document.getElementById('inv-amount').value)||0;
+  const note = document.getElementById('inv-note').value.trim();
+
+  if(!name || !date || !amount) { showToast('❌ সব তথ্য পূরণ করুন'); return; }
+
+  const s = calcStats();
+  if(amount > s.cashBalance) { showToast('⚠️ হাতে পর্যাপ্ত নগদ নেই!'); return; }
+
+  d.investments.push({ id: 'INV-'+Date.now(), name, date, amount, loss:0, status:'Running', note, createdAt: new Date().toISOString() });
+  saveAll(d);
+  showToast('✅ বিনিয়োগ যোগ হয়েছে!');
+  document.getElementById('inv-name').value='';
+  document.getElementById('inv-date').value='';
+  document.getElementById('inv-amount').value='';
+  document.getElementById('inv-note').value='';
+}
+
+function markCompleted(id) {
+  const d = loadData();
+  const inv = d.investments.find(i=>i.id===id);
+  if(inv) { inv.status='Completed'; saveAll(d); renderInvestmentList(); showToast('✅ সমাপ্ত চিহ্নিত!'); }
+}
+
+function populateRecoveryDropdown() {
+  const d = loadData();
+  const sel = document.getElementById('rec-inv');
+  const running = d.investments.filter(i=>i.status==='Running');
+  sel.innerHTML = running.length ? running.map(i=>`<option value="${i.id}">${i.name} (${fmt(i.amount)})</option>`).join('') : '<option>চলমান বিনিয়োগ নেই</option>';
+  const now = new Date();
+  document.getElementById('rec-date').value = now.toISOString().slice(0,10);
+}
+
+function checkRecovery() {
+  const p = parseFloat(document.getElementById('rec-principal').value)||0;
+  const pr = parseFloat(document.getElementById('rec-profit').value)||0;
+  const el = document.getElementById('rec-check');
+  el.innerHTML = `<div style="font-size:13px;color:var(--gold);font-family:'IBM Plex Mono',monospace;">মোট: ${fmt(p+pr)}</div>`;
+}
+
+function saveRecovery() {
+  const d = loadData();
+  const invId = document.getElementById('rec-inv').value;
+  const date = document.getElementById('rec-date').value;
+  const principal = parseFloat(document.getElementById('rec-principal').value)||0;
+  const profit = parseFloat(document.getElementById('rec-profit').value)||0;
+
+  if(!invId || !date) { showToast('❌ তথ্য পূরণ করুন'); return; }
+
+  d.recoveries.push({ id: Date.now(), invId, date, principal, profit, createdAt: new Date().toISOString() });
+
+  // Check if fully recovered
+  const inv = d.investments.find(i=>i.id===invId);
+  if(inv) {
+    const totalRec = d.recoveries.filter(r=>r.invId===invId).reduce((s,r)=>s+r.principal,0) + principal;
+    if(totalRec >= inv.amount) { inv.status='Completed'; }
+  }
+
+  saveAll(d);
+  showToast('✅ রিকভারি সেভ হয়েছে!');
+  document.getElementById('rec-principal').value='';
+  document.getElementById('rec-profit').value='';
+  document.getElementById('rec-check').innerHTML='';
+}
+
+// ══════════════════════════════════════════════
+// MEMBERS
+// ══════════════════════════════════════════════
+let selectedMemberId = null;
+
+function renderMembersPage() {
+  const d = loadData();
+  const chips = document.getElementById('member-chips');
+  chips.innerHTML = d.members.map((m,i) =>
+    `<div class="mem-chip${i===0?' active':''}" onclick="selectMember('${m.id}',this)">${m.name}</div>`
+  ).join('');
+  if(d.members.length) { selectedMemberId = d.members[0].id; renderMemberProfile(); }
+
+  // Exit dropdown
+  const exitSel = document.getElementById('exit-member');
+  exitSel.innerHTML = d.members.filter(m=>m.status==='Active').map(m=>`<option value="${m.id}">${m.name}</option>`).join('');
+  exitSel.onchange = () => showExitPreview();
+  showExitPreview();
+}
+
+function selectMember(id, el) {
+  selectedMemberId = id;
+  document.querySelectorAll('.mem-chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  renderMemberProfile();
+}
+
+function renderMemberProfile() {
+  if(!selectedMemberId) return;
+  const d = loadData();
+  const m = d.members.find(x=>x.id===selectedMemberId);
+  if(!m) return;
+
+  const s = calcStats();
+  const principal = s.principalMap[m.id]||0;
+  const penalty = d.deposits.filter(dep=>dep.memberId===m.id).reduce((s,x)=>s+(x.latePenalty||0)+(x.duePenalty||0),0);
+  const ownership = s.ownership[m.id]||0;
+  const currentVal = s.totalAssets * ownership;
+  const exitVal = s.totalAssets * ownership;
+  const canExit = s.cashBalance >= exitVal;
+
+  const deposits = d.deposits.filter(dep=>dep.memberId===m.id).reverse();
+
+  document.getElementById('member-profile-content').innerHTML = `
+    <div class="card">
+      <div style="text-align:center; margin-bottom:14px;">
+        <div style="font-size:24px; font-weight:700; color:var(--gold);">${m.name}</div>
+        <div style="font-size:11px; color:var(--text2);">যোগদান: ${m.joinDate} · ${m.status==='Active'?'✅ সক্রিয়':'❌ বের হয়েছেন'}</div>
+      </div>
+      <div class="member-grid">
+        <div class="member-stat"><div class="ms-val">${fmt(principal)}</div><div class="ms-lbl">মূল জমা</div></div>
+        <div class="member-stat"><div class="ms-val">${fmt(penalty)}</div><div class="ms-lbl">জরিমানা</div></div>
+        <div class="member-stat"><div class="ms-val">${fmtPct(ownership)}</div><div class="ms-lbl">মালিকানা</div></div>
+        <div class="member-stat"><div class="ms-val">${fmt(currentVal)}</div><div class="ms-lbl">বর্তমান মূল্য</div></div>
+      </div>
+      <div style="background:var(--navy3);border-radius:8px;padding:12px;margin-top:4px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:12px;color:var(--text2);">Exit মূল্য</span>
+          <span style="font-family:'IBM Plex Mono',monospace;font-size:15px;font-weight:700;color:var(--gold);">${fmt(exitVal)}</span>
+        </div>
+        <div style="font-size:11px;color:${canExit?'var(--green)':'var(--red)'};margin-top:4px;">${canExit?'✅ পরিশোধ সম্ভব':'⏳ পর্যাপ্ত নগদ নেই'}</div>
+      </div>
+    </div>
+    <div class="sec-head">জমার ইতিহাস</div>
+    <div class="card">
+      ${deposits.length ? deposits.slice(0,8).map(dep=>`
+        <div class="hist-item">
+          <div>
+            <div class="hist-month">${dep.month} · ${dep.depDate}</div>
+            ${dep.latePenalty||dep.duePenalty ? `<span class="hist-pen">জরিমানা: ৳${dep.latePenalty+dep.duePenalty}</span>` : '<span style="font-size:11px;color:var(--green);">সময়মতো ✅</span>'}
+          </div>
+          <div class="hist-amount">${fmt(dep.total)}</div>
+        </div>`).join('') : '<div style="color:var(--text2);font-size:12px;text-align:center;padding:10px;">এখনো জমা নেই</div>'}
+    </div>`;
+}
+
+function addMember() {
+  const d = loadData();
+  const name = document.getElementById('new-mem-name').value.trim();
+  const date = document.getElementById('new-mem-date').value;
+  if(!name || !date) { showToast('❌ নাম ও তারিখ দিন'); return; }
+
+  const id = 'M' + String(d.members.length+1).padStart(3,'0');
+  d.members.push({id, name, joinDate:date, status:'Active'});
+  saveAll(d);
+  showToast('✅ সদস্য যোগ হয়েছে!');
+  document.getElementById('new-mem-name').value='';
+  document.getElementById('new-mem-date').value='';
+  renderMembersPage();
+}
+
+function showExitPreview() {
+  const d = loadData();
+  const id = document.getElementById('exit-member').value;
+  if(!id) return;
+  const s = calcStats();
+  const ownership = s.ownership[id]||0;
+  const exitVal = s.totalAssets * ownership;
+  const canExit = s.cashBalance >= exitVal;
+  document.getElementById('exit-preview').innerHTML = `
+    <div style="background:var(--navy3);border-radius:8px;padding:12px;">
+      <div class="inv-row"><span>মালিকানা</span><span>${fmtPct(ownership)}</span></div>
+      <div class="inv-row"><span>Exit মূল্য</span><span style="color:var(--gold);font-family:'IBM Plex Mono',monospace;">${fmt(exitVal)}</span></div>
+      <div class="inv-row"><span>হাতে নগদ</span><span>${fmt(s.cashBalance)}</span></div>
+      <div style="font-size:12px;color:${canExit?'var(--green)':'var(--red)'};margin-top:8px;font-weight:700;">${canExit?'✅ পরিশোধ সম্ভব':'⏳ পর্যাপ্ত নগদ নেই — অপেক্ষা করতে হবে'}</div>
+    </div>`;
+}
+
+function processMemberExit() {
+  const d = loadData();
+  const id = document.getElementById('exit-member').value;
+  if(!id) return;
+  const m = d.members.find(x=>x.id===id);
+  if(!m) return;
+  if(!confirm(`${m.name}-কে Exit করাতে চান?`)) return;
+  m.status = 'Exited';
+  saveAll(d);
+  showToast('✅ Exit প্রক্রিয়া সম্পন্ন');
+  renderMembersPage();
+}
+
+let memCurrentTab = 'profile';
+function memTab(name, el) {
+  memCurrentTab = name;
+  document.querySelectorAll('#page-members .tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('mem-profile-panel').style.display = name==='profile'?'block':'none';
+  document.getElementById('mem-add-panel').style.display = name==='add'?'block':'none';
+  document.getElementById('mem-exit-panel').style.display = name==='exit'?'block':'none';
+  if(name==='exit') showExitPreview();
+}
+
+// ══════════════════════════════════════════════
+// TOAST
+// ══════════════════════════════════════════════
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2500);
+}
+
+// ══════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════
+seedIfEmpty();
+renderDashboard();
+
+// ── PWA: Service Worker Registration ──
+if('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .then(() => console.log('SW registered'))
+      .catch(e => console.log('SW error:', e));
+  });
+}
+
+// ── PWA: Install prompt ──
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  // Show install banner
+  const banner = document.getElementById('install-banner');
+  if(banner) banner.style.display = 'flex';
+});
+
+function installApp() {
+  if(deferredPrompt) {
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(() => {
+      deferredPrompt = null;
+      const banner = document.getElementById('install-banner');
+      if(banner) banner.style.display = 'none';
+    });
+  }
+}
+
+window.addEventListener('appinstalled', () => {
+  showToast('✅ অ্যাপ ইনস্টল হয়েছে!');
+  const banner = document.getElementById('install-banner');
+  if(banner) banner.style.display = 'none';
+});
+</script>
+</body>
+</html>
